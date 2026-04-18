@@ -1,93 +1,207 @@
-# Team_ContextOps
-The rocking team
+# RAGify
 
+**AI-powered hybrid search over your Jira and Confluence knowledge base.**
 
-## Getting started
+RAGify combines semantic vector search with BM25 keyword scoring to surface the most relevant tickets and documentation — no prompt engineering required. Built for teams who want precise, explainable retrieval without black-box magic.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+---
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Screenshots
 
-## Add your files
+### Home
+![RAGify Home](docs/screenshots/home.png)
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Search Results — Dark Mode
+![Search Results Dark](docs/screenshots/results-dark.png)
+
+### Search Results — Light Mode
+![Search Results Light](docs/screenshots/results-light.png)
+
+---
+
+## Why RAGify
+
+| | RAGify | Plain keyword search | Generic ChatGPT |
+|---|---|---|---|
+| Understands intent | Yes (semantic) | No | Yes |
+| Grounds answers in your data | Yes | Partial | No |
+| Source attribution | Yes — chunk-level | No | No |
+| Works offline / on-prem | Yes (Ollama mode) | Yes | No |
+| Explainable scoring | Yes — hybrid score breakdown | N/A | No |
+
+**Key strengths:**
+
+- **Hybrid retrieval** — fuses semantic similarity (MiniLM embeddings) with BM25-inspired keyword scoring via Reciprocal Rank Fusion (RRF), so exact-match queries and conceptual queries both work well
+- **Source filtering** — toggle Jira and Confluence independently; pre-filter by priority or status before the vector search runs
+- **Explainable results** — every result shows its source, reference ID, and confidence score; the Sources panel ranks all matched chunks
+- **Two LLM backends** — swap between a local Ollama model (zero cost, fully private) and Claude (Anthropic) with a single env var
+- **No cloud lock-in** — LanceDB runs embedded; embeddings run locally via `@xenova/transformers`; no data leaves your machine in local mode
+- **Instant re-ingestion** — drop updated `data/jira.json` or `data/confluence.json` and run `npm run ingest`; the vector table is rebuilt in seconds
+
+---
+
+## Prerequisites
+
+- **Node.js** 18 or later
+- **One of:**
+  - [Ollama](https://ollama.com) running locally (free, private) — pull a model, e.g. `ollama pull llama3.2`
+  - An [Anthropic API key](https://console.anthropic.com) for Claude
+
+---
+
+## Setup
+
+### 1. Clone and install dependencies
+
+```bash
+git clone <repo-url> ragify
+cd ragify
+npm install
+cd frontend && npm install && cd ..
+```
+
+### 2. Configure environment
+
+Create a `.env` file in the project root:
+
+```env
+# Choose your LLM backend: "local" (Ollama) or "claude" (Anthropic)
+LLM_PROVIDER=local
+
+# --- Local / Ollama ---
+LOCAL_LLM_URL=http://127.0.0.1:11434
+LOCAL_LLM_MODEL=llama3.2
+
+# --- Claude (Anthropic) ---
+# LLM_PROVIDER=claude
+# ANTHROPIC_API_KEY=sk-ant-...
+```
+
+> `.env` is git-ignored — never commit real credentials.
+
+### 3. Add your data
+
+Place your exports in the `data/` directory:
 
 ```
-cd existing_repo
-git remote add origin https://labs.globallogic.com/innovatex_2026_submissions/team_contextops.git
-git branch -M main
-git push -uf origin main
+data/
+  jira.json        # array of Jira issue objects, or { "jira": [...] }
+  confluence.json  # array of Confluence page objects, or { "confluence": [...] }
 ```
 
-## Integrate with your tools
+### 4. Ingest into the vector store
 
-* [Set up project integrations](https://labs.globallogic.com/innovatex_2026_submissions/team_contextops/-/settings/integrations)
+```bash
+npm run ingest
+```
 
-## Collaborate with your team
+This embeds all chunks and writes them to a local LanceDB table. Re-run any time `data/` changes.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### 5. Start the servers
 
-## Test and Deploy
+In two separate terminals:
 
-Use the built-in continuous integration in GitLab.
+```bash
+# Terminal 1 — API backend (port 3000)
+npm run server
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# Terminal 2 — Frontend dev server (port 5173)
+npm run ui
+```
 
-***
+Open [http://localhost:5173](http://localhost:5173).
 
-# Editing this README
+### Production build
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+npm run build:ui   # compiles frontend into backend/ui/dist/
+npm run server     # Express also serves the built frontend at port 3000
+```
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+---
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Web UI
+
+- Type a natural-language query into the search bar and press Enter or click the arrow button
+- **Explain mode** (toggle below the search bar) — when off, returns raw matched chunks; when on, sends chunks to the LLM for a synthesised answer
+- **Filter Sources** (left panel) — enable/disable Jira and Confluence independently; use Jira Filters to narrow by priority or status before retrieval
+- **Sources** (right panel) — shows all matched chunks ranked by confidence score, expandable for full text
+
+### CLI (no server needed)
+
+```bash
+# Semantic + keyword search, returns top chunks
+node main/cli.js "overtime calculation for split shifts" search
+
+# Search + LLM explanation
+node main/cli.js "how are EU rest periods enforced" explain
+```
+
+---
+
+## Architecture
+
+```
+CLI (main/cli.js)  ──┐
+                     ├──▶  retrieval/retrieve.js  ──▶  embeddings/embedder.js
+Express API          │                            ──▶  vector/store.js (LanceDB)
+(backend/server.js) ─┘                            ──▶  retrieval/keywordScore.js
+                               │
+                               ▼
+                          llm/llm.js  ──▶  llm/providers/claude.js
+                                      ──▶  llm/providers/local.js
+```
+
+**Retrieval pipeline (hybrid scoring):**
+
+1. Embed query with `all-MiniLM-L6-v2` (384-dim, runs locally)
+2. ANN search in LanceDB — top-20 candidates by L2 distance
+3. BM25-inspired keyword scoring across the candidate pool
+4. `semanticScore = 1 / (1 + L2_distance)`
+5. Keyword scores are min-max normalised
+6. `hybridScore = 0.7 × semantic + 0.3 × keyword`
+7. Filter scores < 0.2, sort descending, return top-5
+
+**Adding a new data source:**
+
+1. Create `ingestion/adapters/mysource.js` — export `SOURCE` string and `toChunks(record)` returning `{ id, source, ref, text }[]`
+2. Register in `ingestion/adapters/index.js`
+3. Add records under the matching key when calling `chunkAll()`
+
+---
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### In progress
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+- **Vectorless RAG** — retrieve directly from structured Jira/Confluence APIs at query time with no pre-ingestion step; zero setup, always-fresh data, and ideal for live environments where rebuilding a vector index on every update is impractical
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### Planned
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- **Incremental ingestion** — update individual records without dropping and rebuilding the full LanceDB table
+- **Multi-tenant isolation** — per-team or per-project index partitioning so different teams share one deployment without cross-contaminating results
+- **Streaming responses** — stream LLM tokens to the UI as they are generated rather than waiting for the full answer
+- **Slack / Teams integration** — query RAGify directly from a chat message without opening the web UI
+- **Feedback loop** — thumbs up/down on results feeds a re-ranking signal that improves retrieval over time
+- **Generic OpenAI-compatible provider** — point RAGify at any OpenAI-API-compatible endpoint (Groq, Together AI, Mistral, Azure OpenAI, LM Studio)
 
-## License
-For open source projects, say how it is licensed.
+---
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Project structure
+
+```
+ragify/
+├── backend/          # Express API server
+├── data/             # Raw Jira & Confluence exports (git-ignored)
+├── docs/screenshots/ # UI screenshots
+├── embeddings/       # Embedding model wrapper
+├── frontend/         # React 18 + Vite UI
+├── ingestion/        # Loaders, adapters, chunkers
+├── llm/              # LLM providers (claude, local)
+├── main/             # CLI entry point & ingest runner
+├── retrieval/        # Hybrid search, keyword scorer
+├── vector/           # LanceDB store wrapper
+└── .env              # Local config — never committed
+```
