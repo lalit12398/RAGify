@@ -1,0 +1,340 @@
+[
+  {
+    "id": "3001",
+    "key": "WFM-101",
+    "fields": {
+      "summary": "Shift scheduling engine fails when employee has overlapping availability windows",
+      "description": "The auto-scheduler crashes when an employee's availability record contains overlapping time windows (e.g., Mon 08:00-14:00 and Mon 10:00-18:00). This causes a null reference in the AvailabilityResolver.\n\nSteps to reproduce:\n1. Create an employee with overlapping availability slots on the same day\n2. Run auto-schedule for that week\n3. Observe server error 500\n\nExpected: Overlapping windows should be merged or flagged with a validation error\nActual: Unhandled exception in AvailabilityResolver.merge()\n\nEnvironment: Production (v2.4.1)\nAffected users: ~140 managers reported this week",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "Critical" },
+      "status": { "name": "In Progress" },
+      "assignee": { "displayName": "Priya Nair" },
+      "reporter": { "displayName": "Support Team" },
+      "labels": ["scheduling", "availability", "auto-scheduler"],
+      "fixVersions": [{ "name": "v2.5.0" }],
+      "components": [{ "name": "Scheduling Engine" }],
+      "created": "2026-04-01T08:00:00.000+0000",
+      "updated": "2026-04-14T10:30:00.000+0000"
+    },
+    "comments": [
+      { "author": "Priya Nair", "body": "Reproduced on staging. The merge() method assumes non-overlapping input — no guard clause exists." },
+      { "author": "Arjun Mehta", "body": "Root cause confirmed: AvailabilityResolver.merge() throws ArrayIndexOutOfBoundsException when intervals overlap. PR #487 in review." },
+      { "author": "QA Lead", "body": "PR #487 tested on staging. Fix verified for the reported scenario. Regression suite passed." }
+    ]
+  },
+  {
+    "id": "3002",
+    "key": "WFM-102",
+    "fields": {
+      "summary": "Overtime calculation incorrect for employees on split shifts",
+      "description": "Employees working split shifts (e.g., 06:00-10:00 and 14:00-20:00) are having their overtime calculated incorrectly. The system is treating each split segment independently rather than summing total hours for the day.\n\nImpact:\n- Payroll team reports ~$12,000 discrepancy in last bi-weekly run\n- Affects all employees classified as 'Split Shift' type (approx. 340 employees)\n\nAcceptance Criteria:\n- Daily hours should be summed across all shift segments before applying overtime threshold\n- Overtime threshold: > 8 hours/day triggers 1.5x rate\n- Fix must be validated against payroll run data from 2026-03-01 to 2026-03-31",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "Critical" },
+      "status": { "name": "Open" },
+      "assignee": { "displayName": "Carlos Rivera" },
+      "reporter": { "displayName": "Payroll Manager" },
+      "labels": ["payroll", "overtime", "split-shift"],
+      "fixVersions": [{ "name": "v2.4.2-hotfix" }],
+      "components": [{ "name": "Payroll Engine" }],
+      "created": "2026-04-10T09:00:00.000+0000",
+      "updated": "2026-04-15T08:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Carlos Rivera", "body": "Confirmed the bug in OvertimeCalculator.computeDaily() — it iterates shifts independently. Need to group by employee+date before summing." },
+      { "author": "Payroll Manager", "body": "This is urgent — next payroll run is April 20. We need the fix by April 18 at the latest." },
+      { "author": "Engineering Lead", "body": "Escalated to P0. Carlos is on it full-time. ETA patch by April 17." }
+    ]
+  },
+  {
+    "id": "3003",
+    "key": "WFM-103",
+    "fields": {
+      "summary": "Add bulk shift swap approval workflow for managers",
+      "description": "Currently managers must approve shift swaps one at a time. When large events occur (e.g., holiday period), managers receive hundreds of individual approval requests. We need a bulk approval UI.\n\nUser Story:\nAs a workforce manager, I want to review and approve multiple shift swap requests at once so that I can efficiently manage peak-period schedule changes.\n\nAcceptance Criteria:\n- Checkbox selection on the swap requests list\n- 'Approve Selected' and 'Reject Selected' bulk action buttons\n- Confirmation dialog showing count of affected employees\n- Audit log entry created per individual swap (not per batch)\n- Email notifications sent per individual swap, not one bulk email",
+      "issuetype": { "name": "Story" },
+      "priority": { "name": "High" },
+      "status": { "name": "To Do" },
+      "assignee": { "displayName": "Mei Lin" },
+      "reporter": { "displayName": "Product Manager" },
+      "labels": ["manager-ux", "shift-swap", "workflow"],
+      "fixVersions": [{ "name": "v2.5.0" }],
+      "components": [{ "name": "Manager Portal" }],
+      "created": "2026-03-20T10:00:00.000+0000",
+      "updated": "2026-04-10T14:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "UX Designer", "body": "Wireframes uploaded to Confluence: WFM/Shift-Swap-Bulk-Approval. Awaiting design review sign-off." },
+      { "author": "Mei Lin", "body": "Design reviewed. Starting implementation after WFM-101 is resolved. Estimated 3 sprint points." }
+    ]
+  },
+  {
+    "id": "3004",
+    "key": "WFM-104",
+    "fields": {
+      "summary": "Employee mobile app crashes on punch-in when GPS is disabled",
+      "description": "The employee mobile app (iOS and Android) crashes immediately when an employee attempts to clock in and their device GPS is turned off. The app does not gracefully handle the case where location services are unavailable.\n\nCrash log points to: LocationService.getCurrentPosition() receiving a null response and passing it directly to the geofence validator without null check.\n\nExpected behaviour:\n- If GPS is disabled, show a prompt asking employee to enable location\n- If location is not required by employer policy, allow punch-in without GPS\n- Do not crash under any circumstance",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "High" },
+      "status": { "name": "In Progress" },
+      "assignee": { "displayName": "Tomás García" },
+      "reporter": { "displayName": "Mobile QA" },
+      "labels": ["mobile", "gps", "clock-in", "crash"],
+      "fixVersions": [{ "name": "v3.1.1-mobile" }],
+      "components": [{ "name": "Mobile App" }],
+      "created": "2026-04-05T11:00:00.000+0000",
+      "updated": "2026-04-13T16:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Tomás García", "body": "Null check added in LocationService. Also added policy-aware bypass: if employer has disabled geofencing, GPS check is skipped entirely." },
+      { "author": "Mobile QA", "body": "Re-tested on iPhone 14 and Samsung S23. No crash. Prompt displays correctly when GPS is off." },
+      { "author": "Tomás García", "body": "Ready for release build. Awaiting sign-off from security team on the policy bypass logic." }
+    ]
+  },
+  {
+    "id": "3005",
+    "key": "WFM-105",
+    "fields": {
+      "summary": "Implement demand-based auto-scheduling using historical footfall data",
+      "description": "The current auto-scheduler uses fixed headcount templates. We want to enhance it to use historical footfall/demand data to generate optimised schedules.\n\nFeature Requirements:\n- Ingest historical demand data (CSV or API) per location per 30-min interval\n- Train a simple forecasting model (moving average baseline, ML optional in v2)\n- Generate shift recommendations based on predicted demand + labour law constraints\n- Allow managers to override recommendations before publishing\n\nDependencies:\n- WFM-110: Data pipeline for historical demand ingestion\n- WFM-111: Forecast API endpoint\n\nThis is an Epic spanning 3 sprints.",
+      "issuetype": { "name": "Epic" },
+      "priority": { "name": "High" },
+      "status": { "name": "In Progress" },
+      "assignee": { "displayName": "Ananya Sharma" },
+      "reporter": { "displayName": "Head of Product" },
+      "labels": ["auto-scheduling", "forecasting", "ml", "demand-planning"],
+      "fixVersions": [{ "name": "v2.6.0" }],
+      "components": [{ "name": "Scheduling Engine" }, { "name": "Analytics" }],
+      "created": "2026-03-01T09:00:00.000+0000",
+      "updated": "2026-04-12T11:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Data Engineer", "body": "WFM-110 pipeline is 70% complete. Ingesting from 3 test locations. ETA end of sprint." },
+      { "author": "Ananya Sharma", "body": "Moving average baseline implemented. MAPE on test data is 11.4% — acceptable for v1. ML extension deferred to v2.6." },
+      { "author": "Head of Product", "body": "Good progress. Please ensure manager override UX is prioritised — that's the key adoption blocker based on customer interviews." }
+    ]
+  },
+  {
+    "id": "3006",
+    "key": "WFM-106",
+    "fields": {
+      "summary": "Labour compliance alert: minimum rest period between shifts not enforced",
+      "description": "The system is allowing managers to schedule shifts that violate the minimum 11-hour rest period required by the EU Working Time Directive (and equivalent in AU/NZ). No alert or block is triggered.\n\nAffected regions: EU, AU, NZ tenants\nRegulation references:\n- EU: Directive 2003/88/EC, Article 3\n- AU: Fair Work Act, Schedule 1 Modern Award\n\nRequired:\n1. Pre-save validation: block shifts that breach rest period\n2. Warning-mode for US tenants (rest not legally mandated but company policy)\n3. Compliance report showing all historic violations in last 90 days",
+      "issuetype": { "name": "Story" },
+      "priority": { "name": "Critical" },
+      "status": { "name": "Open" },
+      "assignee": { "displayName": "Priya Nair" },
+      "reporter": { "displayName": "Legal & Compliance" },
+      "labels": ["compliance", "labour-law", "scheduling", "eu", "australia"],
+      "fixVersions": [{ "name": "v2.5.0" }],
+      "components": [{ "name": "Scheduling Engine" }, { "name": "Compliance" }],
+      "created": "2026-04-08T07:00:00.000+0000",
+      "updated": "2026-04-14T09:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Legal Counsel", "body": "This is a legal requirement. EU tenants are at risk of regulatory fines. Please treat as P0 alongside WFM-102." },
+      { "author": "Priya Nair", "body": "Compliance rules engine already supports per-tenant rule sets. I can add rest-period validation without a major refactor. Starting now." },
+      { "author": "Legal Counsel", "body": "Also need the historic violation report — we have an audit scheduled for May 15." }
+    ]
+  },
+  {
+    "id": "3007",
+    "key": "WFM-107",
+    "fields": {
+      "summary": "Time-off request portal: balance displayed in hours instead of days for some tenants",
+      "description": "Some enterprise tenants are seeing time-off balances displayed in hours (e.g., '32 hours') while others correctly see days (e.g., '4 days'). The setting is controlled by the tenant configuration field `timeOffDisplayUnit` but this field is being ignored by the frontend.\n\nRoot cause suspected: Frontend TimeOffBalance component hardcodes `unitLabel = 'hours'` instead of reading from tenant config.\n\nAffected tenants: 3 enterprise accounts (IDs: T-4421, T-4498, T-4512)",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "Medium" },
+      "status": { "name": "Done" },
+      "assignee": { "displayName": "Mei Lin" },
+      "reporter": { "displayName": "Customer Success" },
+      "labels": ["time-off", "tenant-config", "frontend"],
+      "fixVersions": [{ "name": "v2.4.1" }],
+      "components": [{ "name": "Employee Portal" }],
+      "created": "2026-03-25T10:00:00.000+0000",
+      "updated": "2026-04-02T14:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Mei Lin", "body": "Confirmed — hardcoded string found on line 87 of TimeOffBalance.tsx. Fixed to use tenantConfig.timeOffDisplayUnit with fallback to 'days'." },
+      { "author": "Customer Success", "body": "Deployed to affected tenants. All three confirmed the display is now correct. Closing." }
+    ]
+  },
+  {
+    "id": "3008",
+    "key": "WFM-108",
+    "fields": {
+      "summary": "Manager dashboard: headcount forecast widget shows stale data after schedule publish",
+      "description": "After a manager publishes a schedule, the headcount forecast widget on the dashboard continues to show the old pre-publish forecast values for up to 15 minutes. This is causing confusion as managers think their publish failed.\n\nRoot cause: The forecast widget uses a separate Redis cache (TTL: 15 min) that is not invalidated on schedule publish events.\n\nFix: Invalidate the forecast cache key for the affected location+week on the SchedulePublished domain event.",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "Medium" },
+      "status": { "name": "Done" },
+      "assignee": { "displayName": "Arjun Mehta" },
+      "reporter": { "displayName": "Operations Manager" },
+      "labels": ["dashboard", "cache", "redis", "forecast"],
+      "fixVersions": [{ "name": "v2.4.1" }],
+      "components": [{ "name": "Manager Portal" }, { "name": "Caching" }],
+      "created": "2026-03-28T13:00:00.000+0000",
+      "updated": "2026-04-06T09:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Arjun Mehta", "body": "Added cache invalidation handler for SchedulePublished event. Also reduced TTL to 5 min as a safety net." },
+      { "author": "Operations Manager", "body": "Tested in UAT — widget updates immediately after publish. Issue resolved." }
+    ]
+  },
+  {
+    "id": "3009",
+    "key": "WFM-109",
+    "fields": {
+      "summary": "Integrate biometric clock-in with fingerprint scanner SDK v4",
+      "description": "Our hardware partner has released fingerprint scanner SDK v4 which adds:\n- 40% faster recognition latency\n- Support for liveness detection (prevents spoofing)\n- Offline mode with local encrypted cache (up to 72 hours)\n\nWe need to migrate from SDK v3 to v4. Breaking changes in v4:\n- New initialisation API: BiometricScanner.init(config) replaces BiometricScanner(config)\n- Callback-based scan replaced with Promise-based API\n- New required field: `deviceId` in the registration payload\n\nAll on-premise enterprise clients will need firmware update instructions.",
+      "issuetype": { "name": "Task" },
+      "priority": { "name": "Medium" },
+      "status": { "name": "In Progress" },
+      "assignee": { "displayName": "Tomás García" },
+      "reporter": { "displayName": "Hardware Integration Team" },
+      "labels": ["biometric", "sdk-migration", "clock-in", "hardware"],
+      "fixVersions": [{ "name": "v2.5.0" }],
+      "components": [{ "name": "Integrations" }],
+      "created": "2026-03-15T09:00:00.000+0000",
+      "updated": "2026-04-11T10:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Tomás García", "body": "SDK v4 integrated in dev branch. Breaking change in init API handled. Promise wrapper written for legacy callback consumers." },
+      { "author": "Hardware Integration Team", "body": "Offline mode tested with 500 employees across 2 sites. No sync issues detected after 48-hour offline simulation." },
+      { "author": "Tomás García", "body": "Firmware update guide drafted and shared with Technical Writing for review." }
+    ]
+  },
+  {
+    "id": "3010",
+    "key": "WFM-110",
+    "fields": {
+      "summary": "Build data pipeline for historical demand ingestion (footfall, transactions)",
+      "description": "As part of WFM-105 (demand-based auto-scheduling), we need a data pipeline to ingest historical demand signals from:\n1. Footfall counters (CSV export or REST API depending on vendor)\n2. POS transaction data (webhook from payment provider)\n3. Manual upload via manager portal (CSV template)\n\nPipeline requirements:\n- Idempotent ingestion (re-processing same file must not create duplicates)\n- Per-location, per-30min interval aggregation\n- Data retention: 2 years\n- Latency: batch ingestion acceptable (daily), near-real-time optional for v2",
+      "issuetype": { "name": "Task" },
+      "priority": { "name": "High" },
+      "status": { "name": "In Progress" },
+      "assignee": { "displayName": "Data Engineering Team" },
+      "reporter": { "displayName": "Ananya Sharma" },
+      "labels": ["data-pipeline", "ingestion", "forecasting", "etl"],
+      "fixVersions": [{ "name": "v2.6.0" }],
+      "components": [{ "name": "Data Platform" }],
+      "created": "2026-03-10T09:00:00.000+0000",
+      "updated": "2026-04-13T14:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Data Engineer", "body": "POS webhook receiver deployed. Footfall CSV ingestion complete for 3 pilot locations." },
+      { "author": "Ananya Sharma", "body": "Data quality check: < 2% missing intervals across pilot data. Good enough for forecasting baseline." }
+    ]
+  },
+  {
+    "id": "3011",
+    "key": "WFM-111",
+    "fields": {
+      "summary": "Absence management: FMLA tracking incorrect for intermittent leave",
+      "description": "Employees using FMLA intermittent leave (taking partial days or sporadic absences) are having their leave entitlement tracked incorrectly. The system deducts full days instead of actual hours used.\n\nExample: An employee uses 3 hours of FMLA on a given day. The system deducts 1 full day (8 hours) from their FMLA balance instead of 3 hours.\n\nThis is a legal compliance issue under the US FMLA regulations (29 CFR § 825.205).\n\nAffected: US tenants only. ~890 employees currently on intermittent FMLA.",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "Critical" },
+      "status": { "name": "Open" },
+      "assignee": { "displayName": "Carlos Rivera" },
+      "reporter": { "displayName": "HR Director" },
+      "labels": ["absence", "fmla", "compliance", "us", "leave-management"],
+      "fixVersions": [{ "name": "v2.4.2-hotfix" }],
+      "components": [{ "name": "Absence Management" }],
+      "created": "2026-04-12T08:00:00.000+0000",
+      "updated": "2026-04-15T11:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "HR Director", "body": "We have employees who may lose FMLA protection because of incorrect tracking. This needs immediate attention." },
+      { "author": "Carlos Rivera", "body": "FmlaBalanceService.deduct() is rounding to nearest day. Fix is to pass actual hours used and store as fractional days." },
+      { "author": "Legal", "body": "Confirm that the fix must also apply retroactive corrections for the current FMLA year (Jan 1 2026 onwards). We need an audit trail." }
+    ]
+  },
+  {
+    "id": "3012",
+    "key": "WFM-112",
+    "fields": {
+      "summary": "Employee self-service: allow shift preference submission for upcoming scheduling period",
+      "description": "Employees should be able to submit shift preferences (preferred days/times, preferred locations, days unavailable) before the manager runs the auto-scheduler for a new period.\n\nUser Story: As an employee, I want to submit my availability and shift preferences before my schedule is generated so that the auto-scheduler can accommodate my needs when possible.\n\nFeature scope:\n- Preference submission window: configurable by manager (e.g., opens 2 weeks before schedule period)\n- Preferences: preferred start times, preferred days off, preferred location (multi-site employees)\n- Manager view: see submitted preferences alongside schedule grid\n- Scheduler integration: preferences treated as soft constraints (best-effort, not guaranteed)",
+      "issuetype": { "name": "Story" },
+      "priority": { "name": "Medium" },
+      "status": { "name": "To Do" },
+      "assignee": { "displayName": "Mei Lin" },
+      "reporter": { "displayName": "Product Manager" },
+      "labels": ["employee-self-service", "scheduling", "preferences", "ux"],
+      "fixVersions": [{ "name": "v2.6.0" }],
+      "components": [{ "name": "Employee Portal" }, { "name": "Scheduling Engine" }],
+      "created": "2026-04-01T09:00:00.000+0000",
+      "updated": "2026-04-10T10:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "UX Designer", "body": "Preference form design complete. Used card-based layout for mobile-first experience. Figma link in WFM Confluence." },
+      { "author": "Mei Lin", "body": "Backend API design reviewed. Will reuse AvailabilityService with a new PreferenceSeason concept. Starting next sprint." }
+    ]
+  },
+  {
+    "id": "3013",
+    "key": "WFM-113",
+    "fields": {
+      "summary": "Performance: schedule generation takes > 4 minutes for sites with 500+ employees",
+      "description": "Large enterprise clients with 500+ employees per site are experiencing schedule generation times exceeding 4 minutes. Target SLA is < 30 seconds.\n\nProfiling results (attached):\n- 78% of time spent in constraint solver (OptaPlanner)\n- Constraint: 'consecutive days off' rule has O(n²) complexity due to full matrix comparison\n- Secondary bottleneck: repeated database queries inside the scoring function (no caching)\n\nProposed solutions:\n1. Rewrite 'consecutive days off' constraint using interval tree — reduces to O(n log n)\n2. Cache employee shift history in-memory during solver run\n3. Evaluate switching to incremental score calculation in OptaPlanner",
+      "issuetype": { "name": "Task" },
+      "priority": { "name": "High" },
+      "status": { "name": "In Progress" },
+      "assignee": { "displayName": "Arjun Mehta" },
+      "reporter": { "displayName": "Engineering Lead" },
+      "labels": ["performance", "scheduling", "optaplanner", "enterprise"],
+      "fixVersions": [{ "name": "v2.5.0" }],
+      "components": [{ "name": "Scheduling Engine" }],
+      "created": "2026-03-22T09:00:00.000+0000",
+      "updated": "2026-04-14T15:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Arjun Mehta", "body": "Interval tree rewrite complete. Benchmark: 500-employee site down from 4m 12s to 47s. Still above SLA but major improvement." },
+      { "author": "Arjun Mehta", "body": "In-memory cache for shift history added. Combined with interval tree: 500-employee site now at 22s. SLA met." },
+      { "author": "Engineering Lead", "body": "Excellent. Please run against the 800-employee test dataset before marking done." }
+    ]
+  },
+  {
+    "id": "3014",
+    "key": "WFM-114",
+    "fields": {
+      "summary": "Add multi-location shift coverage view for regional managers",
+      "description": "Regional managers oversee multiple locations but currently have no single view showing shift coverage across all their sites. They must navigate into each location individually.\n\nRequired features:\n- Regional dashboard: heat-map style coverage view (green = fully staffed, amber = 1 below minimum, red = understaffed)\n- Filter by date range, location group, role\n- Drill-down into individual location schedule from the heat-map\n- Export to PDF for weekly ops review meetings",
+      "issuetype": { "name": "Story" },
+      "priority": { "name": "Medium" },
+      "status": { "name": "To Do" },
+      "assignee": { "displayName": "Ananya Sharma" },
+      "reporter": { "displayName": "Product Manager" },
+      "labels": ["regional-manager", "dashboard", "coverage", "reporting"],
+      "fixVersions": [{ "name": "v2.6.0" }],
+      "components": [{ "name": "Manager Portal" }, { "name": "Reporting" }],
+      "created": "2026-04-03T10:00:00.000+0000",
+      "updated": "2026-04-10T11:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Regional Manager (beta user)", "body": "This would save me 45 minutes every Monday morning. Please prioritise!" },
+      { "author": "Ananya Sharma", "body": "Backend query design complete. Using materialised view for performance. UI work starts next sprint." }
+    ]
+  },
+  {
+    "id": "3015",
+    "key": "WFM-115",
+    "fields": {
+      "summary": "Payroll export fails for employees with mid-pay-period role changes",
+      "description": "When an employee changes role mid-pay-period (e.g., promoted from Associate to Senior on the 10th of a 1st-to-31st pay period), the payroll export generates incorrect pay rates for the entire period rather than prorating correctly.\n\nExpected: Hours before role change billed at old rate, hours after at new rate\nActual: All hours billed at whichever rate appears first in the database query result (non-deterministic)\n\nAffected export formats: ADP Workforce Now, Paychex Flex, CSV generic",
+      "issuetype": { "name": "Bug" },
+      "priority": { "name": "High" },
+      "status": { "name": "Open" },
+      "assignee": { "displayName": "Carlos Rivera" },
+      "reporter": { "displayName": "Payroll Manager" },
+      "labels": ["payroll", "export", "role-change", "proration"],
+      "fixVersions": [{ "name": "v2.5.0" }],
+      "components": [{ "name": "Payroll Engine" }, { "name": "Integrations" }],
+      "created": "2026-04-11T09:00:00.000+0000",
+      "updated": "2026-04-14T12:00:00.000+0000"
+    },
+    "comments": [
+      { "author": "Carlos Rivera", "body": "PayrollExportService needs to split timesheet records at role-change boundary and apply the correct rate for each segment." },
+      { "author": "Payroll Manager", "body": "We have 23 employees with mid-period role changes this month. Exporting manually for now but this needs a permanent fix." }
+    ]
+  }
+]

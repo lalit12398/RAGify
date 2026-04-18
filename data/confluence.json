@@ -1,0 +1,152 @@
+[
+  {
+    "id": "4001",
+    "type": "page",
+    "status": "current",
+    "title": "Shift Scheduling Engine — Architecture Overview",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 6, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Shift Scheduling Engine — Architecture Overview</h1><p>The WFM scheduling engine is responsible for generating optimised shift schedules across all tenant locations. It combines rule-based constraint solving with ML-assisted demand forecasting.</p><h2>Core Components</h2><ul><li><strong>AvailabilityResolver</strong> — normalises employee availability windows, merges overlapping slots, and produces a canonical availability matrix per employee per week.</li><li><strong>ConstraintSolver</strong> — built on OptaPlanner. Applies hard constraints (labour law, minimum rest, contract hours) and soft constraints (employee preferences, coverage targets). Returns a feasibility score per candidate schedule.</li><li><strong>DemandForecaster</strong> — consumes historical footfall and transaction data to predict headcount requirements per location per 30-min interval. Currently uses a moving-average model (v1); ML extension planned for v2.6.</li><li><strong>SchedulePublisher</strong> — validates the final schedule, persists it to the database, emits SchedulePublished domain event, and triggers notifications to affected employees.</li></ul><h2>Data Flow</h2><p>1. Manager initiates schedule generation for a location and date range.<br/>2. AvailabilityResolver fetches and resolves employee availability.<br/>3. DemandForecaster provides headcount targets per slot.<br/>4. ConstraintSolver iterates to find optimal assignment.<br/>5. SchedulePublisher persists and notifies.</p><h2>Supported Constraint Types</h2><ul><li>Minimum rest between shifts (configurable per region; default 11 hours for EU)</li><li>Maximum consecutive working days (default 6)</li><li>Minimum and maximum weekly hours per contract type</li><li>Role qualification matching (employees can only be scheduled for roles they are certified for)</li><li>Overtime thresholds triggering premium pay rates</li></ul><h2>Performance Benchmarks</h2><p>As of v2.5.0 (post WFM-113 optimisation): 500-employee sites generate in under 22 seconds. 800-employee sites target is under 45 seconds.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4001", "self": "/rest/api/content/4001" }
+  },
+  {
+    "id": "4002",
+    "type": "page",
+    "status": "current",
+    "title": "Labour Compliance Rules — EU, AU/NZ and US",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 4, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Labour Compliance Rules</h1><p>This page documents the labour law constraints enforced by the WFM compliance engine per region. All rules are stored in the per-tenant RulesConfig and can be overridden by authorised administrators within legal limits.</p><h2>European Union (EU Working Time Directive 2003/88/EC)</h2><ul><li>Minimum daily rest: 11 consecutive hours between shifts (Article 3)</li><li>Minimum weekly rest: 24 hours per 7-day period, typically Sunday (Article 5)</li><li>Maximum working week: 48 hours averaged over reference period (Article 6)</li><li>Night work: maximum 8 hours per 24-hour period for night workers</li><li>Rest breaks: 20-minute break when shift exceeds 6 hours (Article 4)</li></ul><h2>Australia and New Zealand</h2><ul><li>Maximum ordinary hours: 38 hours/week (Fair Work Act)</li><li>Reasonable additional hours must be agreed in writing</li><li>Minimum engagement: 3 hours for casual employees (varies by Modern Award)</li><li>Penalty rates apply for weekends and public holidays — rates vary by industry and award</li><li>Minimum rest between shifts: 10 hours (Hospitality Industry Award)</li></ul><h2>United States</h2><ul><li>No federal minimum rest period between shifts</li><li>FLSA overtime: time-and-a-half for hours exceeding 40 per week</li><li>FMLA: up to 12 weeks unpaid leave per year; intermittent leave must be tracked in actual hours (29 CFR § 825.205)</li><li>Predictive scheduling laws apply in specific cities (San Francisco, Chicago, NYC) — schedule must be posted 14 days in advance</li></ul><h2>Configuration Guide</h2><p>Rules are configured via Admin → Compliance → Region Rules. Each rule supports: enabled/disabled toggle, threshold value, enforcement mode (block vs warn), and per-role exceptions.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4002", "self": "/rest/api/content/4002" }
+  },
+  {
+    "id": "4003",
+    "type": "page",
+    "status": "current",
+    "title": "Payroll Engine — Integration Guide",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 8, "minorEdit": true },
+    "body": {
+      "storage": {
+        "value": "<h1>Payroll Engine — Integration Guide</h1><p>The WFM payroll engine computes gross pay from timesheets and exports to third-party payroll processors. This guide covers integration setup, export formats, and proration logic.</p><h2>Supported Payroll Processors</h2><ul><li>ADP Workforce Now — REST API integration, OAuth 2.0</li><li>Paychex Flex — SFTP CSV export</li><li>Xero Payroll — Webhook-based real-time sync</li><li>Generic CSV export — compatible with most mid-market processors</li></ul><h2>Pay Rate Resolution</h2><p>Pay rates are resolved per timesheet entry using the following precedence:</p><ol><li>Role-specific rate effective on the date of the shift</li><li>Employee base rate if no role-specific rate exists</li><li>Contract rate as final fallback</li></ol><p>For mid-pay-period role changes, the engine splits timesheet records at the role-change effective date and applies the appropriate rate to each segment independently.</p><h2>Overtime Calculation</h2><p>Daily overtime threshold: &gt; 8 hours/day → 1.5x rate for excess hours (configurable per region).<br/>Weekly overtime threshold: &gt; 40 hours/week (US) or &gt; 38 hours/week (AU) → 1.5x rate.<br/>For split shift employees, daily hours are summed across all segments before applying the threshold.</p><h2>Payroll Export Formats</h2><p>Exports are triggered manually by the Payroll Administrator or via scheduled job. Each export includes: employee ID, pay period start/end, regular hours, overtime hours, gross pay, deductions, cost centre allocation.</p><h2>Testing Payroll Integrations</h2><p>Use the sandbox credentials provided in the Vault (path: secret/payroll-integrations/sandbox). Always validate exports against the Payroll Reconciliation Report before submitting to the processor.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4003", "self": "/rest/api/content/4003" }
+  },
+  {
+    "id": "4004",
+    "type": "page",
+    "status": "current",
+    "title": "Employee Mobile App — Clock-In & Geofencing Setup",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 5, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Employee Mobile App — Clock-In &amp; Geofencing Setup</h1><p>The WFM mobile app supports GPS-based geofence clock-in to ensure employees can only punch in from within an approved location radius. This page covers setup, configuration, and policy options.</p><h2>Geofencing Configuration</h2><p>Geofencing is configured per location in Admin → Locations → Clock-In Settings:</p><ul><li><strong>Geofence radius</strong>: default 200 metres; configurable 50–1000 metres</li><li><strong>Enforcement mode</strong>: Block (default) — employee cannot clock in outside the geofence; Warn — employee can override with a reason; Disabled — no location check</li><li><strong>Indoor mode</strong>: Uses WiFi network ID as fallback when GPS signal is weak (configure approved SSIDs per location)</li></ul><h2>GPS Unavailability Policy</h2><p>If an employee's device has GPS/location services disabled:</p><ul><li>If enforcement mode is Block or Warn: the app prompts the employee to enable location services. Clock-in is not permitted until location is obtained or a manager override is issued.</li><li>If enforcement mode is Disabled: clock-in proceeds without location check regardless of GPS status.</li></ul><h2>Biometric Clock-In (SDK v4)</h2><p>Fingerprint-based clock-in is supported on compatible hardware terminals. As of v3.1.1, the app uses Biometric SDK v4 which provides liveness detection and 72-hour offline mode. Employees enrolled in biometric clock-in have their fingerprint template stored locally on the terminal (AES-256 encrypted). Templates are never transmitted over the network.</p><h2>Offline Mode</h2><p>The app supports offline clock-in for up to 72 hours (SDK v4). Punches are stored locally and synced to the server when connectivity is restored. Managers see a 'Pending Sync' indicator on offline-submitted punches until confirmed.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4004", "self": "/rest/api/content/4004" }
+  },
+  {
+    "id": "4005",
+    "type": "page",
+    "status": "current",
+    "title": "Absence & Leave Management — Policy Configuration",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 7, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Absence &amp; Leave Management — Policy Configuration</h1><p>WFM supports configurable absence and leave policies per tenant, including statutory leave types and company-defined entitlements. This page documents policy setup and compliance tracking.</p><h2>Supported Leave Types</h2><ul><li><strong>Annual Leave (PTO)</strong> — accrual-based or front-loaded; configurable accrual rate, carryover cap, and blackout periods</li><li><strong>Sick Leave</strong> — tracked separately from PTO in jurisdictions that require it (CA, NY, WA)</li><li><strong>FMLA (US)</strong> — 12 weeks per rolling 12-month period; intermittent leave tracked in actual hours per 29 CFR § 825.205</li><li><strong>Parental Leave</strong> — configurable duration and pay rate; supports shared parental leave (UK/AU)</li><li><strong>Bereavement Leave</strong> — configurable days by relationship tier</li><li><strong>Public Holidays</strong> — auto-populated from regional calendar; supports substitute days</li></ul><h2>FMLA Intermittent Leave Tracking</h2><p>For intermittent FMLA, each absence event must record the actual hours used (not rounded to the nearest day). The FMLA balance is decremented by the actual hours and displayed as a fractional days value (hours used ÷ standard daily hours). This is required by 29 CFR § 825.205.</p><h2>Absence Approval Workflow</h2><p>Absence requests follow the configured approval chain: Employee → Direct Manager → HR (for absences &gt; 5 days). Approved absences are automatically blocked in the scheduling engine to prevent conflict with shift assignments.</p><h2>Balance Display Units</h2><p>Tenant administrators can configure whether balances display in days or hours via Admin → Tenant Settings → <code>timeOffDisplayUnit</code>. Options: <code>days</code> (default) or <code>hours</code>. This setting is respected across all employee-facing views including the self-service portal, manager view, and payroll export.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4005", "self": "/rest/api/content/4005" }
+  },
+  {
+    "id": "4006",
+    "type": "page",
+    "status": "current",
+    "title": "Demand Forecasting & Auto-Scheduling — User Guide",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 3, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Demand Forecasting &amp; Auto-Scheduling — User Guide</h1><p>This guide explains how managers use demand-based auto-scheduling to generate optimised schedules from historical footfall and transaction data.</p><h2>Setting Up Demand Data</h2><p>Before running a demand-based schedule, historical demand data must be ingested:</p><ul><li><strong>CSV Upload</strong>: Use the template in Admin → Demand Data → Download Template. Upload via the same screen. Data must include: location_id, date, interval_start (HH:MM), interval_end (HH:MM), demand_count.</li><li><strong>POS Integration</strong>: If your POS system is integrated, transaction data is ingested automatically via webhook daily at 02:00 local time.</li><li><strong>Footfall Counters</strong>: Configure counter integration in Admin → Integrations → Footfall. Supported vendors: RetailNext, Axis, Xovis.</li></ul><h2>Running Auto-Schedule</h2><ol><li>Navigate to Scheduling → New Schedule.</li><li>Select location, date range, and employee pool.</li><li>Choose mode: <em>Fixed Template</em> (legacy) or <em>Demand-Based</em> (recommended).</li><li>Review the demand forecast graph — adjust manually if required.</li><li>Click Generate. The scheduler runs in the background; you will be notified when complete.</li><li>Review generated schedule. Override individual shifts as needed.</li><li>Publish to notify employees.</li></ol><h2>Understanding the Forecast</h2><p>The forecast is a moving-average model trained on the last 8 weeks of demand data. It accounts for day-of-week patterns and public holidays. MAPE (mean absolute percentage error) on validation data is approximately 11%. For high-stakes periods (e.g., holiday season), consider supplementing with manual adjustments.</p><h2>Employee Preference Integration</h2><p>When employee preference submissions are open for a scheduling period, the auto-scheduler incorporates preferences as soft constraints. Preferences are best-effort — the scheduler prioritises coverage requirements and labour law compliance first, then optimises for preferences where feasible.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4006", "self": "/rest/api/content/4006" }
+  },
+  {
+    "id": "4007",
+    "type": "page",
+    "status": "current",
+    "title": "Postmortem: Payroll Discrepancy Incident — April 2026",
+    "space": { "key": "OPS", "name": "Operations" },
+    "version": { "number": 2, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Postmortem: Payroll Discrepancy Incident — April 2026</h1><p><strong>Date:</strong> April 10, 2026 | <strong>Severity:</strong> P0 | <strong>Status:</strong> Resolved</p><h2>Summary</h2><p>A $12,000 payroll discrepancy was identified in the bi-weekly payroll run dated April 8, 2026, affecting approximately 340 employees classified as 'Split Shift' type. The root cause was an overtime calculation bug (WFM-102) where split shift segments were calculated independently instead of being summed per employee per day.</p><h2>Timeline</h2><ul><li>April 8 06:00 — Payroll export generated and submitted to ADP</li><li>April 8 14:00 — Payroll Manager notices discrepancies in variance report</li><li>April 8 15:30 — WFM-102 opened, Engineering notified</li><li>April 9 09:00 — Root cause confirmed by Carlos Rivera</li><li>April 10 12:00 — Manual corrections submitted to ADP; hotfix development begins</li></ul><h2>Root Cause</h2><p>OvertimeCalculator.computeDaily() iterated over each shift segment independently rather than grouping by employee+date. Segments were never summed, so the daily overtime threshold (8 hours) was never crossed even for employees working 10+ hour split days.</p><h2>Action Items</h2><ul><li>WFM-102 hotfix targeted for v2.4.2, due April 18 (before next payroll run)</li><li>Add automated payroll reconciliation test that validates split-shift overtime scenarios</li><li>Add payroll variance alerting: flag any run where gross pay variance vs previous period exceeds 5% per employee</li><li>Review all payroll computation edge cases in quarterly engineering audit</li></ul>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/OPS/pages/4007", "self": "/rest/api/content/4007" }
+  },
+  {
+    "id": "4008",
+    "type": "page",
+    "status": "current",
+    "title": "Manager Portal — Shift Swap & Coverage Management",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 4, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>Manager Portal — Shift Swap &amp; Coverage Management</h1><p>This guide covers how managers handle shift swaps, open shifts, and coverage gaps from the Manager Portal.</p><h2>Shift Swap Approval</h2><p>When an employee requests a shift swap, the manager receives a notification in-app and by email. The swap request shows: requesting employee, shift details, proposed replacement employee and shift, and impact on coverage (will the swap create a coverage gap?).</p><p>To approve or reject a swap: navigate to Scheduling → Swap Requests. Each request can be approved or rejected individually. Bulk approval (multiple requests at once) is available as of v2.5.0 (WFM-103).</p><h2>Open Shift Management</h2><p>When a gap exists in the schedule (e.g., due to an approved absence), managers can create an Open Shift and either: assign it directly to an available employee, or broadcast it to all qualified available employees who can claim it on a first-come basis.</p><h2>Coverage View</h2><p>The Coverage View shows staffing levels per time slot as a colour-coded grid: green (at or above minimum), amber (one below minimum), red (understaffed). Clicking a red cell opens a panel to add a shift or create an open shift for that slot.</p><h2>Regional Manager Multi-Site View</h2><p>Regional managers with access to multiple locations see a consolidated heat-map across all their sites. Drill-down to individual site schedules is available by clicking any cell. This view is available as of v2.6.0 (WFM-114).</p><h2>Audit Trail</h2><p>All scheduling actions (approvals, rejections, manual edits, publishes) are recorded in the Schedule Audit Log accessible under Reporting → Audit → Schedule. Audit records are retained for 7 years.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4008", "self": "/rest/api/content/4008" }
+  },
+  {
+    "id": "4009",
+    "type": "page",
+    "status": "current",
+    "title": "WFM Platform — Onboarding Guide for New Tenants",
+    "space": { "key": "WFM", "name": "Workforce Management" },
+    "version": { "number": 10, "minorEdit": false },
+    "body": {
+      "storage": {
+        "value": "<h1>WFM Platform — Onboarding Guide for New Tenants</h1><p>This guide walks new enterprise tenants through the initial configuration steps required to go live with the WFM platform.</p><h2>Step 1: Organisation Setup</h2><p>Configure your organisation hierarchy: Company → Regions → Locations. Each location represents a physical site and has its own scheduling rules, geofence, and compliance settings.</p><h2>Step 2: Employee Data Import</h2><p>Import employee records via Admin → Employees → Bulk Import. Supported formats: CSV (template download available), HRIS sync (Workday, BambooHR, SAP SuccessFactors via API). Required fields: employee ID, name, email, contract type, base location, pay rate, start date.</p><h2>Step 3: Compliance Configuration</h2><p>Set your region (EU, US, AU/NZ, or custom) under Admin → Compliance. The platform pre-populates statutory rules for the selected region. Review and adjust thresholds as needed. Enable penalty rate configurations if applicable (AU/NZ).</p><h2>Step 4: Payroll Integration</h2><p>Connect your payroll processor under Admin → Integrations → Payroll. Supported: ADP Workforce Now, Paychex Flex, Xero Payroll. Provide API credentials or SFTP details. Run a test export with a single employee before going live.</p><h2>Step 5: Mobile App Rollout</h2><p>Download the WFM Employee App from the App Store or Google Play. Employees sign in with their work email. Geofence settings are pushed automatically from the location configuration. IT admins can deploy via MDM (Intune, Jamf). For biometric clock-in, enrol terminals via Admin → Devices.</p><h2>Step 6: Go-Live Checklist</h2><ul><li>All employees imported and assigned to locations</li><li>Compliance rules reviewed and activated</li><li>Payroll test export validated</li><li>Managers trained on portal (training videos in the Help Centre)</li><li>First schedule generated and published</li></ul>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/WFM/pages/4009", "self": "/rest/api/content/4009" }
+  },
+  {
+    "id": "4010",
+    "type": "page",
+    "status": "current",
+    "title": "API Reference — Scheduling & Timekeeping Endpoints",
+    "space": { "key": "DEV", "name": "Developer Hub" },
+    "version": { "number": 12, "minorEdit": true },
+    "body": {
+      "storage": {
+        "value": "<h1>API Reference — Scheduling &amp; Timekeeping</h1><p>This reference documents the core REST API endpoints for integrating with the WFM scheduling and timekeeping modules.</p><h2>Authentication</h2><p>All API requests require a Bearer token obtained via POST /auth/token with client_credentials grant. Tokens expire after 3600 seconds.</p><h2>Schedule Endpoints</h2><p><strong>GET /v2/schedules</strong> — List published schedules. Query params: location_id, start_date, end_date, status.</p><p><strong>POST /v2/schedules/generate</strong> — Trigger schedule generation. Body: { location_id, start_date, end_date, mode: 'demand_based' | 'fixed_template' }. Returns job_id for async polling.</p><p><strong>GET /v2/schedules/jobs/{job_id}</strong> — Poll schedule generation job status. Returns: pending | running | completed | failed.</p><p><strong>POST /v2/schedules/{schedule_id}/publish</strong> — Publish a draft schedule. Triggers employee notifications.</p><h2>Timekeeping Endpoints</h2><p><strong>POST /v2/timekeeping/punch</strong> — Record a clock-in or clock-out. Body: { employee_id, type: 'in' | 'out', timestamp, location_id, gps_coords (optional) }.</p><p><strong>GET /v2/timekeeping/timesheets</strong> — Retrieve timesheets. Params: employee_id, pay_period_start, pay_period_end.</p><p><strong>POST /v2/timekeeping/timesheets/{id}/approve</strong> — Manager approves a timesheet.</p><h2>Absence Endpoints</h2><p><strong>GET /v2/absence/balances/{employee_id}</strong> — Returns leave balances by type. Respects timeOffDisplayUnit tenant config.</p><p><strong>POST /v2/absence/requests</strong> — Submit a leave request. Body: { employee_id, leave_type, start_date, end_date, hours (for intermittent FMLA) }.</p><h2>Webhooks</h2><p>Subscribe to events via Admin → Integrations → Webhooks. Available events: schedule.published, shift.swapped, punch.recorded, absence.approved, payroll.export.completed.</p>",
+        "representation": "storage"
+      }
+    },
+    "_links": { "webui": "/spaces/DEV/pages/4010", "self": "/rest/api/content/4010" }
+  }
+]
